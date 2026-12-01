@@ -38,6 +38,8 @@ class ClientServiceTest {
 
     @Mock
     private ClientRepository repository;
+    @Mock
+    private EstablishmentService establishmentService;
 
     @InjectMocks
     private ClientService service;
@@ -185,4 +187,24 @@ class ClientServiceTest {
         assertThat(response.totalElements()).isEqualTo(1);
         assertThat(response.totalPages()).isEqualTo(1);
     }
-}
+
+    @Test
+    void inativarOClienteInativaTambemOsEstabelecimentosDele() {
+        Client existing = client(ClientStatus.ATIVO);
+        when(repository.findById(existing.getId())).thenReturn(Optional.of(existing));
+
+        service.inactivate(existing.getId());
+
+        assertThat(existing.getStatus()).isEqualTo(ClientStatus.INATIVO);
+        verify(establishmentService).inactivateAllOfClient(existing.getId());
+    }
+
+    @Test
+    void clienteInexistenteNaoDisparaACascata() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.inactivate(id)).isInstanceOf(ClientNotFoundException.class);
+
+        verify(establishmentService, never()).inactivateAllOfClient(any());
+    }}
