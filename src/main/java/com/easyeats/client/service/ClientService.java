@@ -26,6 +26,7 @@ import java.util.UUID;
 public class ClientService {
 
     private final ClientRepository repository;
+    private final EstablishmentService establishmentService;
 
     @Transactional
     public ClientResponse create(ClientRequest request) {
@@ -79,6 +80,8 @@ public class ClientService {
         if (client.getStatus() != ClientStatus.INATIVO) {
             client.setStatus(ClientStatus.INATIVO);
         }
+        // Inativar o cliente inativa tambem os estabelecimentos dele (e encerra os planos em uso).
+        establishmentService.inactivateAllOfClient(id);
     }
 
     private Client getOrThrow(UUID id) {

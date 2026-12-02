@@ -1,5 +1,7 @@
 package com.easyeats.client.exception;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -13,7 +15,11 @@ import java.util.Map;
 /**
  * Converte exceções de domínio e de validação em respostas RFC 9457 (application/problem+json).
  * Demais exceções do Spring MVC (JSON malformado, 404, 405...) seguem o tratamento padrão do framework.
+ *
+ * <p>{@code @Order(HIGHEST_PRECEDENCE)}: com {@code spring.mvc.problemdetails.enabled=true}, o Spring registra um
+ * tratador próprio que responde antes deste e devolvia 400 genérico, sem o mapa {@code errors} por campo.
  */
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -21,6 +27,20 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleNotFound(ClientNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Cliente não encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(EstablishmentNotFoundException.class)
+    public ProblemDetail handleEstablishmentNotFound(EstablishmentNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Estabelecimento não encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(InactiveEntityException.class)
+    public ProblemDetail handleInactive(InactiveEntityException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Operação não permitida");
         return problem;
     }
 
